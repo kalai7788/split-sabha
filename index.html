@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split Sabha</title>
+<style>
+:root{--ink:#193e38;--accent:#136854;--bg:#f4f4e9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1060px,92%);margin:auto;padding:28px 0}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #0002;padding-bottom:20px}
+header b{font-size:21px;letter-spacing:-.7px}
+header b:before{content:'◆';color:var(--accent);margin-right:10px}
+small,footer{font-size:13px}
+h1{font-size:clamp(34px,5vw,60px);line-height:1.12;letter-spacing:-.045em;margin:42px 0 12px}
+p{margin:0 0 22px}
+article{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin:32px 0}
+section,aside{padding:clamp(18px,3vw,34px);border-radius:22px;background:white;box-shadow:0 5px 22px #00000007;min-width:0}
+aside{background:var(--ink);color:white}
+h2{font-size:21px;margin:0 0 18px}
+input,select,textarea,button{border:1px solid #0003;border-radius:10px;font:inherit;background:white;color:var(--ink);padding:11px;width:100%;min-width:0}
+button{cursor:pointer;background:var(--accent);color:white;font-weight:650;border:none;width:auto;padding:12px 18px}
+button:hover{filter:brightness(.9)}
+button:disabled{opacity:.5;cursor:default}
+button.alt{background:var(--bg);color:var(--ink)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:16px}
+label>*{margin-top:6px;font-weight:400;font-size:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+output{display:block;overflow-wrap:anywhere}
+strong{display:block;font-size:36px;line-height:1.25;margin:12px 0}
+footer{border-top:1px solid #0002;padding-top:18px}
+a{color:inherit}
+pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #edab32;outline-offset:2px}
+@media(max-width:750px){article{grid-template-columns:1fr}h1{margin-top:26px}main{padding:18px 0}article{margin:20px 0}}
+article{grid-template-columns:1.1fr 1fr;margin:20px 0}textarea,code{font:14px/1.6 monospace}textarea{resize:vertical;background:#111a30;color:#dceaff;padding:16px;tab-size:2}label{min-width:0}section{padding:22px}section+section{margin-top:16px}article section+section{margin:0}.item{padding:14px 0;border-bottom:1px solid #8885;overflow-wrap:anywhere}.item:last-child{border:0}.item button{font-size:13px;padding:6px 10px}.pill{font-size:12px;font-weight:bold;padding:5px 9px;border-radius:7px;background:#eceaff;color:#4033a7}.Added{background:#d8f5e6;color:#145336}.Removed{background:#ffdfdd;color:#912d26}.bad{color:#a12723;font-weight:600;margin:12px 0}.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tools input:not([type=checkbox]){flex:1;min-width:130px}.tools select{width:auto}input[type=checkbox]{width:auto;accent-color:var(--accent)}.tools label{margin:0;padding:5px 9px;background:var(--bg);border-radius:8px;overflow-wrap:anywhere}code{overflow-wrap:anywhere;white-space:pre-wrap}aside .alt{margin-top:20px}h1{margin-top:30px;font-size:clamp(30px,4.6vw,54px)}footer{margin-top:26px}.balance{color:#b4f4d8}p{overflow-wrap:anywhere}.pair>*{min-width:0}@media(max-width:750px){article{grid-template-columns:1fr}.pair{grid-template-columns:1fr}section{padding:16px}}
+</style></head><body>
+<div id="root">Loading Split Sabha… Connect to the internet to load React.</div>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+'use strict';
+function paise(text){
+  if(!/^\d{1,8}(?:\.\d{1,2})?$/.test(text))return 0;
+  const [rupees,fraction='']=text.split('.');
+  return Number(rupees)*100+Number(fraction.padEnd(2,'0'));
+}
+function settle(names,bills){
+  const balances=names.map(()=>0);
+  for(const {amount,payer,people} of bills){
+    balances[payer]+=amount;
+    const share=Math.floor(amount/people.length);
+    people.forEach((id,j)=>balances[id]-=share+Number(j<amount%people.length));
+  }
+  const left=balances.slice(),transfers=[];
+  let a=0,b=0;
+  while(a<left.length&&b<left.length){
+    if(left[a]>=0){a++;continue}
+    if(left[b]<=0){b++;continue}
+    const amount=Math.min(-left[a],left[b]);
+    transfers.push({from:names[a],to:names[b],amount});
+    left[a]+=amount;left[b]-=amount;
+  }
+  return {balances,transfers};
+}
+const {createElement:h,useState}=React;
+const button=(label,onClick,alt=false,disabled=false)=>h('button',{type:'button',onClick,disabled,className:alt?'alt':''},label);
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const money=p=>(p/100).toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const example=['Meena','Arun','Dev'];
+const demo=[{label:'Cab',amount:65000,payer:0,people:[0,1,2]},{label:'Lunch',amount:36000,payer:1,people:[0,1]}];
+function Workspace(){
+  const [names,setNames]=useState(example),[bills,setBills]=useState(demo),[name,setName]=useState('');
+  const [label,setLabel]=useState(''),[price,setPrice]=useState(''),[payer,setPayer]=useState(0),[ids,setIds]=useState([0,1,2]);
+  const [error,setError]=useState('');
+  function reset(sample){
+    if(bills.length&&!confirm('Replace all current expenses?'))return;
+    setNames(sample?example:[]);setBills(sample?demo:[]);setIds(sample?[0,1,2]:[]);
+    setName('');setPrice('');setLabel('');setPayer(0);setError('');
+  }
+  function addName(){
+    const clean=name.trim();
+    if(!clean||names.some(n=>n.toLowerCase()===clean.toLowerCase()))return setError('Enter a new, distinct name.');
+    setNames([...names,clean]);setIds([...ids,names.length]);setName('');setError('');
+  }
+  function addBill(){
+    const amount=paise(price.trim());
+    if(!amount||!label.trim()||!ids.length)return setError('Enter a description, a positive amount with up to two decimals and at least one participant.');
+    setBills([...bills,{label:label.trim(),amount,payer,people:[...ids].sort((a,b)=>a-b)}]);
+    setPrice('');setLabel('');setError('');
+  }
+  const {balances,transfers}=settle(names,bills);
+  const total=money(bills.reduce((sum,b)=>sum+b.amount,0));
+  const lines=transfers.map(t=>t.from+' → '+t.to+'   '+money(t.amount));
+  const detail=b=>b.label+' · '+money(b.amount)+' paid by '+names[b.payer]+' for '+b.people.map(id=>names[id]).join(', ');
+  return h('div',null,
+    h('div',{className:'line'},button('Start fresh',()=>reset(false)),button('Load example',()=>reset(true),true)),
+    h('article',null,h('section',null,h('h2',null,'Group members'),
+      h('div',{className:'tools'},h('input',{'aria-label':'Member name',placeholder:'Member name',maxLength:40,value:name,onChange:e=>setName(e.target.value),onKeyDown:e=>{if(e.key==='Enter')addName()}}),button('Add member',addName)),
+      h('p',null,names.join(' · ')||'Add at least two members.'),
+      names.length>=2&&h('div',null,h('h2',null,'Add an expense'),
+      h('label',null,'Description',h('input',{placeholder:'Train tickets',maxLength:80,value:label,onChange:e=>setLabel(e.target.value)})),
+      h('div',{className:'pair'},h('label',null,'Amount (₹)',h('input',{inputMode:'decimal',placeholder:'500.00',value:price,onChange:e=>setPrice(e.target.value)})),h('label',null,'Paid by',h('select',{value:payer,onChange:e=>setPayer(Number(e.target.value))},names.map((n,i)=>h('option',{key:i,value:i},n))))),
+      h('p',null,'Split equally between'),h('div',{className:'tools'},names.map((n,i)=>h('label',{key:i},h('input',{type:'checkbox',checked:ids.includes(i),onChange:()=>setIds(ids.includes(i)?ids.filter(x=>x!==i):[...ids,i])}),' '+n))),h('br'),button('Add expense',addBill)),
+      h('output',{className:'bad'},error)),
+    h('aside',null,h('small',null,'Total spent'),h('strong',null,total),h('h2',null,'Suggested transfers'),
+      lines.length?lines.map((s,i)=>h('div',{className:'item',key:i},s)):h('p',null,bills.length?'All settled.':'Add expenses to calculate transfers.'),
+      h('br'),h('h2',null,'Net balances'),names.map((n,i)=>h('div',{className:'line item',key:i},n,h('b',{className:'balance'},balances[i]>0?'Receives ':balances[i]<0?'Owes ':'',money(Math.abs(balances[i]))))),
+      button('Download summary',()=>download('split-sabha.txt',['Total '+total,...bills.map(detail),'Transfers',...lines].join('\n')),true,!bills.length))),
+    h('section',null,h('h2',null,'Expenses ('+bills.length+')'),bills.map((b,i)=>h('div',{key:i,className:'item line'},detail(b),button('Remove',()=>setBills(bills.filter((_,j)=>i!==j)),true))),h('small',null,'Extra paise go to the first participants in group order. Download your summary before refreshing. No payments are made.')))
+}
+function App(){return h('main',null,
+  h('header',null,h('b',null,'Split Sabha'),h('small',null,'In-browser processing · No account')),
+  h('h1',null,'Who owes whom?'),
+  h('p',null,'Split trip and household expenses in rupees with React. Choose participants per payment and calculate transfers to the paise.'),h(Workspace),
+  h('footer',null,'Built by Kalaiyarasu',h('a',{href:'https://github.com/kalai7788/split-sabha'},'View source ↗')))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>
